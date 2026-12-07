@@ -8,6 +8,7 @@ Eigene IP-Symcon-Module von jnicke.
 | [jniEnergyForecast](#jnienergyforecast) | Verbrauchsprognose mit Kostenrechnung und Diagrammen |
 | [jniVVOAbfahrt](#jnivvoabfahrt) | Abfahrtsmonitor für DVB/VVO-Haltestellen mit Echtzeit |
 | [jniPegelstand](#jnipegelstand) | Wasserstand, Abfluss, Tendenz und Alarmstufe einer PEGELONLINE-Messstation |
+| [jniHomebridgeRing](#jnihomebridgering) | Ring-Gerät aus Homebridge: Klingeln live, Akkustand, Tür öffnen |
 
 ---
 
@@ -302,3 +303,74 @@ Debug-Ausgaben (URLs, Antworten) im Debug-Fenster der Instanz.
 - Stationsliste dynamisch statt fest im Formular, Intervall in Minuten, HTTP-Timeout, Instanzstatus
 - Profile korrigiert, kein Abruf vor dem Kernel-Start
 - Änderung über 1 Stunde und 24 Stunden (Wert, der zum jeweiligen Zeitpunkt gültig war)
+
+---
+
+## jniHomebridgeRing
+
+Bindet ein Ring-Gerät (z. B. Ring Intercom) über [homebridge-ring](https://github.com/dgreif/ring) und die
+Homebridge-Oberfläche (Config UI X) in Symcon ein – ohne eigene Anmeldung an der Ring-Cloud.
+
+### Warum über Homebridge?
+
+Ring blockiert seit November 2026 viele inoffizielle Clients (HTTP 406 beim Login); die Ring-Integration von
+Home Assistant war davon betroffen, homebridge-ring lief weiter. Das Modul nutzt deshalb die bestehende,
+funktionierende Homebridge-Verbindung, statt selbst mit der Ring-API zu sprechen.
+
+### Funktionsweise
+
+- **Live-Verbindung** zur Homebridge-Oberfläche per WebSocket (socket.io, Namespace `/accessories`) über einen
+  Symcon-**WS-Client**, den das Modul selbst anlegt und konfiguriert (URL mit Token)
+- Klingeln (`Doorbell` / `StatelessProgrammableSwitch`), Akkustand und Schlossstatus kommen in Echtzeit;
+  Doorbell und Stateless Switch melden dasselbe Klingeln und werden zu einem Ereignis zusammengefasst
+- **Tür öffnen** über die REST-API (`PUT /api/accessories/{uniqueId}`, `LockTargetState = 0`)
+- zusätzlich regelmäßige REST-Abfrage (`GET /api/accessories`) als Rückfallebene
+- Anmeldung mit Benutzer/Passwort der Homebridge-Oberfläche; der Token wird vor Ablauf der 8-Stunden-Sitzung
+  erneuert, nach 90 s ohne Daten (Ping alle 25 s) wird die Verbindung neu aufgebaut
+
+### Voraussetzungen
+
+- Homebridge mit homebridge-ring und Homebridge-Oberfläche (Config UI X), getestet mit Homebridge 2.5.1 / Config UI X 5.30.2
+- zum Öffnen: **Zubehörsteuerung** (früher „Insecure Mode“, `homebridge -I`) in den Homebridge-Einstellungen aktiv –
+  erkennbar am Reiter *Accessories* in der Oberfläche
+- am besten ein eigener Benutzer für Symcon in der Homebridge-Oberfläche
+
+### Konfiguration
+
+- **Adresse der Homebridge-Oberfläche**, z. B. `http://192.168.1.168:8581`
+- **Benutzer / Passwort**
+- **Hersteller-Filter** (Standard `Ring`) und optional **Namensfilter** (Teil des Gerätenamens), falls mehrere Ring-Geräte vorhanden sind
+- **„Klingelt“ aktiv für** n Sekunden (Standard 10), **„Tür öffnen“ zurücksetzen** nach n Sekunden (Standard 3),
+  **REST-Abfrage** alle n Minuten (Standard 15)
+
+### Variablen
+
+| Ident | Name | Profil |
+|---|---|---|
+| Ding | Klingelt | HBR.Ding (ruhig / klingelt), geht nach der eingestellten Zeit wieder aus |
+| LastDing | Letztes Klingeln | ~UnixTimestamp |
+| Open | Tür öffnen | HBR.Open, schaltbar (z. B. in IPSView), setzt sich selbst zurück |
+| LockState | Schlossstatus | HBR.LockState (0 offen, 1 verriegelt, 2 blockiert, 3 unbekannt) |
+| Battery | Akkustand | ~Battery.100 |
+| LowBattery | Akku schwach | ~Battery |
+| Charging | Lädt | HBR.Charging, nur wenn das Gerät `ChargingState` liefert |
+| LastStatus | Letzter Status | Text (letzte Aktion / Fehler) |
+| Updated | Letzte Aktualisierung | ~UnixTimestamp |
+
+Alles klassische Variablenprofile und damit direkt in IPSView nutzbar.
+
+### Befehlsreferenz
+
+```php
+HBR_OpenDoor(int $InstanceID);      // Tür öffnen, liefert true/false
+HBR_Update(int $InstanceID);        // Werte sofort per REST abfragen
+HBR_ListServices(int $InstanceID);  // gefundene Ring-Services mit Werten als Text (auch Button im Formular)
+HBR_Reconnect(int $InstanceID);     // Live-Verbindung neu aufbauen
+```
+
+Debug-Ausgaben (socket.io-Pakete, HTTP-Aufrufe, Klingel-Ereignisse) im Debug-Fenster der Instanz.
+
+### ChangeLog
+
+07.12.2026
+- Neu: jniHomebridgeRing (Klingeln live, Akkustand, Schlossstatus, Tür öffnen über Homebridge)

@@ -1,0 +1,48 @@
+{
+    "elements": [
+        {
+            "type": "Label",
+            "caption": "Ring-Geräte aus Homebridge (homebridge-ring): Klingeln live, Akkustand, Tür öffnen. Zum Öffnen muss in Homebridge die Zubehörsteuerung (früher „Insecure Mode“) aktiv sein."
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Homebridge",
+            "expanded": true,
+            "items": [
+                { "type": "ValidationTextBox", "name": "Host", "caption": "Adresse der Homebridge-Oberfläche", "width": "400px" },
+                { "type": "ValidationTextBox", "name": "Username", "caption": "Benutzer" },
+                { "type": "PasswordTextBox", "name": "Password", "caption": "Passwort" }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Geräte",
+            "items": [
+                { "type": "ValidationTextBox", "name": "Manufacturer", "caption": "Hersteller-Filter" },
+                { "type": "ValidationTextBox", "name": "NameFilter", "caption": "Namensfilter (optional, z. B. Intercom)" }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Verhalten",
+            "items": [
+                { "type": "NumberSpinner", "name": "DingSeconds", "caption": "„Klingelt“ aktiv für", "suffix": "Sekunden", "minimum": 1 },
+                { "type": "NumberSpinner", "name": "OpenResetSeconds", "caption": "„Tür öffnen“ zurücksetzen nach", "suffix": "Sekunden", "minimum": 1 },
+                { "type": "NumberSpinner", "name": "PollMinutes", "caption": "Zusätzliche REST-Abfrage alle", "suffix": "Minuten", "minimum": 1 }
+            ]
+        }
+    ],
+    "actions": [
+        { "type": "Button", "caption": "Gefundene Ring-Services anzeigen", "onClick": "echo HBR_ListServices($id);" },
+        { "type": "Button", "caption": "Werte jetzt abfragen", "onClick": "echo HBR_Update($id) ? 'OK' : 'Fehler – siehe Debug';" },
+        { "type": "Button", "caption": "Live-Verbindung neu aufbauen", "onClick": "HBR_Reconnect($id); echo 'Verbindung wird neu aufgebaut';" },
+        { "type": "Button", "caption": "Tür öffnen (Test)", "onClick": "echo HBR_OpenDoor($id) ? 'Tür geöffnet' : 'Fehlgeschlagen – siehe „Letzter Status“';", "confirm": "Tür wirklich öffnen?" }
+    ],
+    "status": [
+        { "code": 102, "icon": "active", "caption": "Verbunden" },
+        { "code": 104, "icon": "inactive", "caption": "Bitte Adresse, Benutzer und Passwort eintragen" },
+        { "code": 201, "icon": "error", "caption": "Anmeldung an Homebridge fehlgeschlagen" },
+        { "code": 202, "icon": "error", "caption": "Homebridge nicht erreichbar" },
+        { "code": 203, "icon": "error", "caption": "Keine passenden Ring-Geräte gefunden" }
+    ]
+}
