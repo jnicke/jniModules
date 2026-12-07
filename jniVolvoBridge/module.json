@@ -1,0 +1,16 @@
+{
+    "id": "{B7E2C4A1-5D3F-4E8A-9C61-2F0A7D9E4B13}",
+    "name": "jniVolvoBridge",
+    "type": 3,
+    "vendor": "Volvo",
+    "aliases":
+    [
+        "Volvo API Bridge",
+        "jniVolvoBridge"
+    ],
+    "url": "https://developer.volvocars.com/apis/connected-vehicle/v2/overview/",
+    "parentRequirements": ["{83DF672B-CA66-5372-A632-E9A5406332A7}"],
+    "childRequirements": [],
+    "implemented": ["{76557D1D-4782-3FBA-81C8-78494D4B6908}"],
+    "prefix": "JVB"
+}

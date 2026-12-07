@@ -1,0 +1,15 @@
+{
+    "elements": [
+        { "type": "Label", "caption": "Brücke zur VolvoIO-Instanz: stellt Endpunkte der Volvo Connected Vehicle API für Skripte bereit (JVB_Get, JVB_Post, JVB_GetEnergy, JVB_GetLocation)." },
+        { "type": "ValidationTextBox", "name": "VIN", "caption": "Fahrgestellnummer (VIN)" }
+    ],
+    "actions": [
+        { "type": "Button", "caption": "Test: Fahrzeugdetails abrufen", "onClick": "echo JVB_GetRaw($id, '');" },
+        { "type": "Button", "caption": "Test: Diagnose abrufen", "onClick": "echo JVB_GetRaw($id, 'diagnostics');" },
+        { "type": "Button", "caption": "Test: verfügbare Befehle", "onClick": "echo JVB_GetRaw($id, 'commands');" }
+    ],
+    "status": [
+        { "code": 102, "icon": "active", "caption": "Bereit" },
+        { "code": 104, "icon": "inactive", "caption": "Bitte VIN eintragen" }
+    ]
+}
