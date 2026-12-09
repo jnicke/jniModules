@@ -6,6 +6,7 @@ Eigene IP-Symcon-Module von jnicke.
 |---|---|
 | [jniFeiertage](#jnifeiertage) | Zeigt an, ob heute ein Feiertag ist |
 | [jniEnergyForecast](#jnienergyforecast) | Verbrauchsprognose mit Kostenrechnung und Diagrammen |
+| [jniDWDWetter](#jnidwdwetter) | Wettervorhersage, Textberichte und Wettersymbole direkt vom Deutschen Wetterdienst |
 | [jniVVOAbfahrt](#jnivvoabfahrt) | Abfahrtsmonitor für DVB/VVO-Haltestellen mit Echtzeit |
 | [jniPegelstand](#jnipegelstand) | Wasserstand, Abfluss, Tendenz und Alarmstufe einer PEGELONLINE-Messstation |
 | [jniHomebridgeRing](#jnihomebridgering) | Ring-Gerät aus Homebridge: Klingeln live, Akkustand, Tür öffnen |
@@ -159,6 +160,86 @@ EFC_GetModelInfo(int $InstanceID);      // Heizgradtag-Modell als Text (auch But
 - Kennzahlen: witterungsbereinigt ggü. Vorjahr, Verbrauch je Heizgradtag, R²
 - Diagramme: Außentemperatur, Heizgradtage, neues Modell-Diagramm
 - Tabellen „Betrachtungszeitraum“ und „Vertragskosten“ (wie im RS-Original, neu gestaltet), Planverteilung über ±3 Tage geglättet
+
+---
+
+## jniDWDWetter
+
+Wettervorhersage direkt aus den offenen Daten des [Deutschen Wetterdienstes](https://opendata.dwd.de) –
+ohne Home Assistant, ohne FTP-Zugang, ohne API-Schlüssel.
+
+### Datenquellen
+
+- **MOSMIX_L** (DWD): stündliche Vorhersagewerte für 10 Tage für eine MOSMIX-Station
+- **Textberichte** (DWD): Wetterbericht Heute, Morgen, Übermorgen und Tag 4 je Bundesland
+- **UV-Index** (optional) über [Open-Meteo](https://open-meteo.com), da MOSMIX keinen UV-Wert enthält
+
+Der DWD wird höchstens alle *n* Minuten abgerufen (Standard 30), die aktuellen Werte werden in kürzerem
+Abstand (Standard 5 Minuten) aus den Stundenwerten neu berechnet.
+
+### Konfiguration
+
+- **MOSMIX-Station** (Kennung, z. B. `10488` = Dresden-Flughafen, `O458` = Dresden-Hosterwitz) –
+  [Stationskatalog des DWD](https://www.dwd.de/DE/leistungen/met_verfahren_mosmix/mosmix_stationskatalog.cfg)
+- **Breiten-/Längengrad** – nur für den UV-Index
+- **Anzahl Vorhersagetage** (1–10), **Aktualisierung** der aktuellen Werte, **DWD höchstens abrufen alle** … Minuten
+- **Niederschlag/Gewitter/Nebel als Tageszustand ab** … Stunden
+- **Textvorhersage**: an/aus und **Region** (Bundesland); optional Zeichen am Textende anhängen und die Berichte
+  zusätzlich als Dateien schreiben (ISO-8859-1, für alte Wetterbericht-Seiten)
+- **Darstellung**: Variable „Ist es Tag“ für das Tag-/Nachtsymbol von heute, Wettersymbole als Medienobjekte an/aus,
+  **Symbolsatz** Meteocons (im Modul enthalten) oder eigener Ordner mit VClouds-Nummerierung (0.png–47.png,
+  fehlende Bilder → Meteocons)
+- Knopf **Jetzt aktualisieren**
+
+### Variablen
+
+**Aktuell**
+
+| Ident | Name | Profil |
+|---|---|---|
+| Temperatur | Temperatur | ~Temperature |
+| Bewoelkungsgrad | Bewölkungsgrad | DWDW.Prozent |
+| Druck | Luftdruck | DWDW.Luftdruck |
+| Nebelwahrscheinlichkeit | Nebelwahrscheinlichkeit | DWDW.Prozent |
+| Niederschlag | Niederschlag | DWDW.Niederschlag |
+| Sichtweite | Sichtweite | DWDW.Sichtweite |
+| Sonnenscheindauer | Sonnenschein (laufende Stunde) | DWDW.Sonnenschein |
+| Wind / Windboeen | Wind / Windböen | DWDW.Wind |
+| Windrichtung | Windrichtung | DWDW.Windrichtung (16-teilige Windrose, Interpolation über 360°/0°) |
+| UVIndex | UV-Index (Tagesmaximum) | ~UVIndex, nur mit Open-Meteo |
+| Datenstand | Datenstand MOSMIX | ~UnixTimestamp |
+
+**Je Vorhersagetag** (`Tag0_` = heute … `Tag9_`): Datum, Wochentag, Temperatur Max/Min, Wetterzustand
+(Home-Assistant-kompatibler Code, z. B. `sunny`, `rainy`), Wetterzustand Text, Niederschlag,
+Regenwahrscheinlichkeit, Sonnenstunden und Wettersymbol (Medienobjekt).
+
+**Textvorhersage**: Heute, Morgen, Übermorgen, Tag 4 und Stand.
+
+Alles klassische Variablenprofile und damit direkt in IPSView nutzbar.
+
+### Kachel
+
+Für die Symcon-Visualisierung gibt es eine eigene Kachel: aktuelle Temperatur und Zustand, Wind mit Richtungspfeil,
+Regen, Wolken und UV, eine Liste der Vorhersagetage mit Regenwahrscheinlichkeit und Temperaturbalken; bei großer
+Kachel bzw. im Vollbild zusätzlich der DWD-Text für heute und morgen.
+
+### Wettersymbole
+
+Mitgeliefert werden die [Meteocons](https://github.com/basmilius/weather-icons) von Bas Milius
+(MIT-Lizenz, siehe `jniDWDWetter/symbole/LICENSE.txt`). Jedes Symbol ist ein eigenes Medienobjekt der Instanz.
+
+### Befehlsreferenz
+
+```php
+DWDW_Update(int $InstanceID);   // Vorhersage, Texte und UV-Index sofort abrufen
+```
+
+### ChangeLog
+
+18.11.2026
+- Neu: jniDWDWetter (MOSMIX_L, DWD-Textberichte, UV-Index über Open-Meteo, Kachel)
+- Meteocons als mitgelieferter Symbolsatz, eigener Symbol-Ordner weiterhin möglich, eigenes Symbol für starken Regen
+- Windrichtung aus MOSMIX mit 16-teiliger Windrose
 
 ---
 
